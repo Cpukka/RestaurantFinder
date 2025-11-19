@@ -1,0 +1,80 @@
+﻿@model ApplicationUser
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h4>Profile Information</h4>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                        <span class="text-white fw-bold fs-4">@Model.FirstName[0]@Model.LastName[0]</span>
+                    </div>
+                    <h5 class="mt-2">@Model.FullName</h5>
+                    <p class="text-muted">@Model.Email</p>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label"><strong>First Name:</strong></label>
+                    <p>@Model.FirstName</p>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label"><strong>Last Name:</strong></label>
+                    <p>@Model.LastName</p>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.PhoneNumber))
+                {
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Phone:</strong></label>
+                        <p>@Model.PhoneNumber</p>
+                    </div>
+                }
+
+                <a href="/Identity/Account/Manage" class="btn btn-primary w-100">Edit Profile</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-calendar-check fa-2x text-primary mb-3"></i>
+                        <h3>@ViewBag.ReservationCount</h3>
+                        <p class="text-muted">Total Reservations</p>
+                        <a href="@Url.Action("Reservations", "Account")" class="btn btn-outline-primary btn-sm">View All</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-star fa-2x text-warning mb-3"></i>
+                        <h3>@ViewBag.ReviewCount</h3>
+                        <p class="text-muted">Reviews Written</p>
+                        <a href="@Url.Action("Reviews", "Account")" class="btn btn-outline-primary btn-sm">View All</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-heart fa-2x text-danger mb-3"></i>
+                        <h3>@ViewBag.FavoriteCount</h3>
+                        <p class="text-muted">Favorite Restaurants</p>
+                        <a href="@Url.Action("Favorites", "Restaurant")" class="btn btn-outline-primary btn-sm">View All</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

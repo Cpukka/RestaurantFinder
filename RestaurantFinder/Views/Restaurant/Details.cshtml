@@ -1,0 +1,382 @@
+﻿@model RestaurantFinder.Models.Restaurant
+@{
+    ViewData["Title"] = Model.Name;
+    var reviews = ViewBag.Reviews as IEnumerable<Review>;
+    var menuItems = ViewBag.MenuItems as IEnumerable<MenuItem>;
+    var averageRating = ViewBag.AverageRating as decimal? ?? 0;
+    var reviewCount = ViewBag.ReviewCount as int? ?? 0;
+    var isFavorite = ViewBag.IsFavorite as bool? ?? false;
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h2 class="mb-0">@Model.Name</h2>
+                    <div>
+                        <button id="favoriteBtn" class="btn @(isFavorite ? "btn-warning" : "btn-outline-warning") btn-sm">
+                            <i class="fas @(isFavorite ? "fa-star" : "fa-star")"></i>
+                            @(isFavorite ? "Favorited" : "Add to Favorites")
+                        </button>
+                        <a href="@Url.Action("Create", "Reservation", new { restaurantId = Model.Id })" class="btn btn-success btn-sm">
+                            <i class="fas fa-calendar-plus"></i> Make Reservation
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Cuisine:</strong> @Model.Cuisine</p>
+                        <p><strong>Address:</strong> @Model.Address, @Model.City</p>
+                        <p><strong>Phone:</strong> @Model.Phone</p>
+                        <p>
+                            <strong>Rating:</strong>
+                            <span class="text-warning">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <i class="fas fa-star@(i <= Math.Round(averageRating) ? "" : "-o")"></i>
+                                }
+                            </span>
+                            (@averageRating.ToString("0.0") from @reviewCount reviews)
+                        </p>
+                        <p><strong>Price Range:</strong> @GetPriceRange(Model.PriceRange)</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Hours:</strong> @Model.OpeningTime.ToString(@"hh\:mm") - @Model.ClosingTime.ToString(@"hh\:mm")</p>
+                        <p>
+                            <strong>Status:</strong>
+                            @if (Model.IsOpen && IsCurrentlyOpen(Model.OpeningTime, Model.ClosingTime))
+                            {
+                                <span class="badge bg-success">Open Now</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Closed</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <h5>Description</h5>
+                    <p>@Model.Description</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Section -->
+        @if (menuItems != null && menuItems.Any())
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-utensils me-2"></i>Menu</h4>
+                </div>
+                <div class="card-body">
+                    @foreach (var category in menuItems.GroupBy(m => m.Category))
+                    {
+                        <h5 class="mt-3 border-bottom pb-2">@category.Key</h5>
+                        <div class="row">
+                            @foreach (var item in category)
+                            {
+                                <div class="col-md-6 mb-3">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="mb-1">
+                                                @item.Name
+                                                @if (item.IsVegetarian)
+                                                {
+                                                    <span class="badge bg-success ms-1">Veg</span>
+                                                }
+                                                @if (item.IsVegan)
+                                                {
+                                                    <span class="badge bg-success ms-1">Vegan</span>
+                                                }
+                                                @if (item.IsGlutenFree)
+                                                {
+                                                    <span class="badge bg-info ms-1">GF</span>
+                                                }
+                                                @if (item.IsSpicy)
+                                                {
+                                                    <span class="badge bg-danger ms-1">Spicy</span>
+                                                }
+                                            </h6>
+                                            <p class="text-muted small mb-1">@item.Description</p>
+                                        </div>
+                                        <strong class="text-primary">$@item.Price.ToString("0.00")</strong>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Reviews Section -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-comments me-2"></i>Customer Reviews</h4>
+            </div>
+            <div class="card-body">
+                @if (reviews != null && reviews.Any())
+                {
+                    foreach (var review in reviews)
+                    {
+                        <div class="review-item mb-3 pb-3 border-bottom">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">@review.UserName</h6>
+                                    <div class="text-warning mb-2">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <i class="fas fa-star@(i <= review.Rating ? "" : "-o")"></i>
+                                        }
+                                    </div>
+                                </div>
+                                <small class="text-muted">@review.CreatedDate.ToString("MMM dd, yyyy")</small>
+                            </div>
+                            <p class="mb-0">@review.Comment</p>
+                            @if (review.IsVerified)
+                            {
+                                <small class="text-success"><i class="fas fa-check-circle"></i> Verified Review</small>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No reviews yet. Be the first to review!</p>
+                }
+
+                <!-- Add Review Form -->
+                <div class="mt-4">
+                    <h5>Write a Review</h5>
+                    <form asp-action="AddReview" method="post">
+                        <input type="hidden" name="RestaurantId" value="@Model.Id" />
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="UserName" class="form-label">Your Name</label>
+                                    <input type="text" class="form-control" id="UserName" name="UserName" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="Email" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="Email" name="Email">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Rating</label>
+                            <div class="rating-stars">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <input type="radio" id="star@(i)" name="Rating" value="@i" @(i == 5 ? "checked" :"")>
+                                    <label for="star@(i)" class="star-label"><i class="fas fa-star"></i></label>
+                                }
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="Comment" class="form-label">Your Review</label>
+                            <textarea class="form-control" id="Comment" name="Comment" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Review</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add this to your existing Details.cshtml, after the reviews section -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Location</h4>
+        </div>
+        <div class="card-body">
+            @if (Model.Latitude.HasValue && Model.Longitude.HasValue)
+            {
+                <div id="restaurantMap" style="height: 300px; width: 100%;"></div>
+
+                <div class="mt-3">
+                    <p><strong>Address:</strong> @Model.Address, @Model.City</p>
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=@Model.Latitude,@Model.Longitude"
+                       target="_blank" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-directions me-2"></i>Get Directions
+                    </a>
+                </div>
+
+                <script>
+                    function initRestaurantMap() {
+                        var restaurantLocation = {
+                            lat: @Model.Latitude.Value,
+                            lng: @Model.Longitude.Value
+                        };
+
+                        var map = new google.maps.Map(document.getElementById('restaurantMap'), {
+                            zoom: 15,
+                            center: restaurantLocation,
+                            styles: [
+                                {
+                                    "featureType": "poi",
+                                    "elementType": "labels",
+                                    "stylers": [{ "visibility": "on" }]
+                                }
+                            ]
+                        });
+
+                        new google.maps.Marker({
+                            position: restaurantLocation,
+                            map: map,
+                            title: '@Model.Name',
+                            icon: {
+                                url: '/images/restaurant-marker.png',
+                                scaledSize: new google.maps.Size(50, 50)
+                            }
+                        });
+                    }
+
+                    // Initialize map when Google Maps API is loaded
+                    if (typeof google !== 'undefined') {
+                        initRestaurantMap();
+                    }
+                </script>
+            }
+            else
+            {
+                <p class="text-muted">Location information not available.</p>
+            }
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Quick Actions -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <a href="@Url.Action("Create", "Reservation", new { restaurantId = Model.Id })" class="btn btn-success w-100 mb-2">
+                    <i class="fas fa-calendar-plus me-2"></i>Make Reservation
+                </a>
+                <button id="favoriteBtnSide" class="btn @(isFavorite ? "btn-warning" : "btn-outline-warning") w-100 mb-2">
+                    <i class="fas @(isFavorite ? "fa-star" : "fa-star") me-2"></i>
+                    @(isFavorite ? "Favorited" : "Add to Favorites")
+                </button>
+                <a href="tel:@Model.Phone" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-phone me-2"></i>Call Restaurant
+                </a>
+            </div>
+        </div>
+
+        <!-- Restaurant Info -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Restaurant Information</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Address:</strong><br>@Model.Address<br>@Model.City</p>
+                <p><strong>Phone:</strong><br>@Model.Phone</p>
+                <p><strong>Hours:</strong><br>@Model.OpeningTime.ToString(@"hh\:mm") - @Model.ClosingTime.ToString(@"hh\:mm")</p>
+                <p><strong>Cuisine:</strong><br>@Model.Cuisine</p>
+                <p><strong>Price Range:</strong><br>@GetPriceRange(Model.PriceRange)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Favorite button functionality
+            const favoriteBtns = document.querySelectorAll('#favoriteBtn, #favoriteBtnSide');
+            favoriteBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const restaurantId = @Model.Id;
+
+                    fetch('@Url.Action("ToggleFavorite", "Restaurant")', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `restaurantId=${restaurantId}`
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Update button appearance
+                            favoriteBtns.forEach(b => {
+                                if (data.isFavorite) {
+                                    b.classList.remove('btn-outline-warning');
+                                    b.classList.add('btn-warning');
+                                    b.innerHTML = '<i class="fas fa-star me-2"></i>Favorited';
+                                } else {
+                                    b.classList.remove('btn-warning');
+                                    b.classList.add('btn-outline-warning');
+                                    b.innerHTML = '<i class="fas fa-star me-2"></i>Add to Favorites';
+                                }
+                            });
+
+                            // Show notification
+                            showNotification(data.message, 'success');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        showNotification('Error updating favorites', 'error');
+                    });
+                });
+            });
+
+            // Star rating interaction
+            const starInputs = document.querySelectorAll('.rating-stars input');
+            const starLabels = document.querySelectorAll('.rating-stars .star-label');
+
+            starInputs.forEach((input, index) => {
+                input.addEventListener('change', function() {
+                    // Update star display
+                    starLabels.forEach((label, labelIndex) => {
+                        if (labelIndex <= index) {
+                            label.classList.add('active');
+                        } else {
+                            label.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            // Initialize stars
+            starLabels.forEach((label, index) => {
+                if (index < 4) { // 5th star is checked by default
+                    label.classList.add('active');
+                }
+            });
+        });
+
+        function showNotification(message, type) {
+            // Simple notification - you could use Toastr or similar here
+            alert(message);
+        }
+    </script>
+}
+
+@functions {
+    string GetPriceRange(decimal priceRange)
+    {
+        return priceRange switch
+        {
+            1 => "$ (Budget)",
+            2 => "$$ (Moderate)",
+            3 => "$$$ (Expensive)",
+            _ => "$$ (Moderate)"
+        };
+    }
+
+    bool IsCurrentlyOpen(TimeSpan openingTime, TimeSpan closingTime)
+    {
+        var now = DateTime.Now.TimeOfDay;
+        return now >= openingTime && now <= closingTime;
+    }
+}

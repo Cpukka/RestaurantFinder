@@ -1,0 +1,207 @@
+﻿@model RestaurantFinder.Models.Reservation
+@{
+    var restaurant = ViewBag.Restaurant as Restaurant;
+    ViewData["Title"] = $"Reservation at {(restaurant?.Name ?? "Restaurant")}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h2 class="mb-0"><i class="fas fa-calendar-plus me-2"></i>Make Reservation</h2>
+            </div>
+            <div class="card-body">
+                @if (restaurant != null)
+                {
+                    <div class="restaurant-info mb-4 p-3 bg-light rounded">
+                        <h4>@restaurant.Name</h4>
+                        <p class="mb-1"><strong>Cuisine:</strong> @restaurant.Cuisine</p>
+                        <p class="mb-1"><strong>Address:</strong> @restaurant.Address, @restaurant.City</p>
+                        <p class="mb-0"><strong>Phone:</strong> @restaurant.Phone</p>
+                    </div>
+
+                    <form asp-action="Create" method="post" id="reservationForm">
+                        <input type="hidden" asp-for="RestaurantId" />
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="CustomerName" class="form-label">Full Name *</label>
+                                    <input asp-for="CustomerName" class="form-control" required>
+                                    <span asp-validation-for="CustomerName" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Email" class="form-label">Email *</label>
+                                    <input asp-for="Email" type="email" class="form-control" required>
+                                    <span asp-validation-for="Email" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Phone" class="form-label">Phone Number *</label>
+                                    <input asp-for="Phone" class="form-control" required>
+                                    <span asp-validation-for="Phone" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="PartySize" class="form-label">Party Size *</label>
+                                    <select asp-for="PartySize" class="form-select" required>
+                                        @for (int i = 1; i <= 10; i++)
+                                        {
+                                            <option value="@i">@i @(i == 1 ? "person" : "people")</option>
+                                        }
+                                        <option value="11">More than 10 (please call)</option>
+                                    </select>
+                                    <span asp-validation-for="PartySize" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="ReservationDate" class="form-label">Reservation Date *</label>
+                                    <input asp-for="ReservationDate" type="date" class="form-control"
+                                           min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                           max="@DateTime.Today.AddDays(30).ToString("yyyy-MM-dd")" required>
+                                    <span asp-validation-for="ReservationDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="ReservationTime" class="form-label">Reservation Time *</label>
+                                    <select asp-for="ReservationTime" class="form-select" required>
+                                        @for (int hour = 11; hour <= 22; hour++)
+                                        {
+                                            for (int minute = 0; minute < 60; minute += 30)
+                                            {
+                                                var time = new TimeSpan(hour, minute, 0);
+                                                <option value="@time">@time.ToString(@"hh\:mm")</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="ReservationTime" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SpecialRequests" class="form-label">Special Requests</label>
+                            <textarea asp-for="SpecialRequests" class="form-control" rows="3"
+                                      placeholder="Any dietary restrictions, allergies, or special occasions..."></textarea>
+                            <span asp-validation-for="SpecialRequests" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="termsAgreement" required>
+                                <label class="form-check-label" for="termsAgreement">
+                                    I agree to the cancellation policy and understand that my table will be held for 15 minutes past the reservation time.
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="@Url.Action("Details", "Restaurant", new { id = restaurant.Id })" class="btn btn-secondary me-md-2">Cancel</a>
+                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                                <i class="fas fa-calendar-check me-2"></i>Confirm Reservation
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="availabilityResult" class="mt-3"></div>
+                }
+                else
+                {
+                    <div class="alert alert-danger">
+                        <h4>Restaurant Not Found</h4>
+                        <p>The restaurant you're trying to make a reservation for could not be found.</p>
+                        <a href="@Url.Action("Index", "Restaurant")" class="btn btn-primary">Back to Restaurants</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const reservationForm = document.getElementById('reservationForm');
+            const availabilityResult = document.getElementById('availabilityResult');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (reservationForm) {
+                // Check availability when date, time, or party size changes
+                const inputsToWatch = ['ReservationDate', 'ReservationTime', 'PartySize'];
+                inputsToWatch.forEach(inputName => {
+                    const input = document.querySelector(`[name="${inputName}"]`);
+                    if (input) {
+                        input.addEventListener('change', checkAvailability);
+                    }
+                });
+
+                // Initial availability check
+                checkAvailability();
+
+                function checkAvailability() {
+                    const restaurantId = @(restaurant?.Id ?? 0);
+                    const dateInput = document.querySelector('[name="ReservationDate"]');
+                    const timeInput = document.querySelector('[name="ReservationTime"]');
+                    const partySizeInput = document.querySelector('[name="PartySize"]');
+
+                    if (!dateInput || !timeInput || !partySizeInput) return;
+
+                    const date = dateInput.value;
+                    const time = timeInput.value;
+                    const partySize = partySizeInput.value;
+
+                    if (!date || !time || !partySize) return;
+
+                    fetch('@Url.Action("CheckAvailability", "Reservation")', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `restaurantId=${restaurantId}&date=${date}&time=${time}&partySize=${partySize}`
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.available) {
+                            availabilityResult.innerHTML = `<div class="alert alert-success"><i class="fas fa-check-circle me-2"></i>${data.message}</div>`;
+                            if (submitBtn) submitBtn.disabled = false;
+                        } else {
+                            availabilityResult.innerHTML = `<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>${data.message}</div>`;
+                            if (submitBtn) submitBtn.disabled = true;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error checking availability:', error);
+                        availabilityResult.innerHTML = `<div class="alert alert-danger">Error checking availability. Please try again.</div>`;
+                    });
+                }
+
+                // Form submission handling
+                reservationForm.addEventListener('submit', function(e) {
+                    const termsAgreed = document.getElementById('termsAgreement')?.checked;
+                    if (!termsAgreed) {
+                        e.preventDefault();
+                        alert('Please agree to the terms and conditions.');
+                        return;
+                    }
+
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+                    }
+                });
+            }
+        });
+    </script>
+}

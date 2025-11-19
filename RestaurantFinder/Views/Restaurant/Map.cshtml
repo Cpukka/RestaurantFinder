@@ -1,0 +1,121 @@
+﻿@model IEnumerable<RestaurantFinder.Models.Restaurant>
+@{
+    ViewData["Title"] = "Restaurant Map";
+    var apiKey = ViewBag.GoogleMapsApiKey as string;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-map-marker-alt me-2"></i>Restaurant Map</h2>
+            <a href="@Url.Action("Index")" class="btn btn-outline-primary">
+                <i class="fas fa-list me-2"></i>List View
+            </a>
+        </div>
+        
+        <div class="card">
+            <div class="card-body p-0">
+                <div id="map" style="height: 600px; width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://maps.googleapis.com/maps/api/js?key=@apiKey&callback=initMap&libraries=geometry" async defer></script>
+    <script>
+        function initMap() {
+            // Create map centered on first restaurant or default location
+            var firstRestaurant = @Json.Serialize(Model.FirstOrDefault());
+            var center = firstRestaurant ? 
+                { lat: firstRestaurant.latitude, lng: firstRestaurant.longitude } : 
+                { lat: 40.7128, lng: -74.0060 }; // New York default
+            
+            var map = new google.maps.Map(document.getElementById('map'), {
+                zoom: 12,
+                center: center,
+                styles: [
+                    {
+                        "featureType": "poi",
+                        "elementType": "labels",
+                        "stylers": [{ "visibility": "on" }]
+                    }
+                ]
+            });
+
+            // Add markers for each restaurant
+            var restaurants = @Json.Serialize(Model);
+            var bounds = new google.maps.LatLngBounds();
+            var infoWindow = new google.maps.InfoWindow();
+
+            restaurants.forEach(function(restaurant) {
+                if (restaurant.latitude && restaurant.longitude) {
+                    var position = { 
+                        lat: parseFloat(restaurant.latitude), 
+                        lng: parseFloat(restaurant.longitude) 
+                    };
+                    
+                    var marker = new google.maps.Marker({
+                        position: position,
+                        map: map,
+                        title: restaurant.name,
+                        icon: {
+                            url: '/images/restaurant-marker.png',
+                            scaledSize: new google.maps.Size(40, 40)
+                        }
+                    });
+
+                    // Extend bounds to include this marker
+                    bounds.extend(position);
+
+                    // Add click listener for info window
+                    marker.addListener('click', function() {
+                        var content = `
+                            <div class="map-info-window">
+                                <h5>${restaurant.name}</h5>
+                                <p class="mb-1"><strong>Cuisine:</strong> ${restaurant.cuisine}</p>
+                                <p class="mb-1"><strong>Rating:</strong> ${restaurant.rating}/5.0</p>
+                                <p class="mb-2"><strong>Price:</strong> ${getPriceRange(restaurant.priceRange)}</p>
+                                <a href="/Restaurant/Details/${restaurant.id}" class="btn btn-primary btn-sm">View Details</a>
+                            </div>
+                        `;
+                        
+                        infoWindow.setContent(content);
+                        infoWindow.open(map, marker);
+                    });
+                }
+            });
+
+            // Fit map to show all markers
+            if (restaurants.length > 1) {
+                map.fitBounds(bounds);
+            }
+        }
+
+        function getPriceRange(priceRange) {
+            switch(priceRange) {
+                case 1: return '$';
+                case 2: return '$$';
+                case 3: return '$$$';
+                default: return '$$';
+            }
+        }
+    </script>
+
+    <style>
+        .map-info-window {
+            min-width: 200px;
+            padding: 10px;
+        }
+        
+        .map-info-window h5 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .map-info-window p {
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+    </style>
+}

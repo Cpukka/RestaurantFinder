@@ -1,0 +1,155 @@
+﻿@model IEnumerable<RestaurantFinder.Models.Restaurant>
+@{
+    ViewData["Title"] = "My Favorite Restaurants";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-heart text-danger me-2"></i>My Favorite Restaurants</h2>
+    <a href="@Url.Action("Index", "Restaurant")" class="btn btn-outline-primary">
+        <i class="fas fa-search me-2"></i>Find More Restaurants
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="text-center py-5">
+        <i class="fas fa-heart-broken fa-3x text-muted mb-3"></i>
+        <h3 class="text-muted">No favorites yet</h3>
+        <p class="text-muted">Start exploring restaurants and add them to your favorites!</p>
+        <a href="@Url.Action("Index", "Restaurant")" class="btn btn-primary">
+            <i class="fas fa-search me-2"></i>Discover Restaurants
+        </a>
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (var restaurant in Model)
+        {
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 restaurant-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title">@restaurant.Name</h5>
+                            <button class="btn btn-sm btn-outline-danger remove-favorite" data-restaurant-id="@restaurant.Id">
+                                <i class="fas fa-heart-broken"></i>
+                            </button>
+                        </div>
+                        <h6 class="card-subtitle mb-2 text-muted">@restaurant.Cuisine • @GetPriceRange(restaurant.PriceRange)</h6>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                📍 @restaurant.Address, @restaurant.City<br />
+                                📞 @restaurant.Phone<br />
+                                ⭐ @restaurant.Rating/5.0
+                            </small>
+                        </p>
+                        <p class="card-text">@restaurant.Description</p>
+                        <div class="restaurant-status">
+                            @if (restaurant.IsOpen && IsCurrentlyOpen(restaurant.OpeningTime, restaurant.ClosingTime))
+                            {
+                                <span class="badge bg-success">Open Now</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Closed</span>
+                            }
+                            <small class="text-muted ms-2">
+                                @restaurant.OpeningTime.ToString(@"hh\:mm") - @restaurant.ClosingTime.ToString(@"hh\:mm")
+                            </small>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="d-flex gap-2">
+                            <a href="@Url.Action("Details", new { id = restaurant.Id })" class="btn btn-outline-primary btn-sm flex-fill">View Details</a>
+                            <a href="@Url.Action("Create", "Reservation", new { restaurantId = restaurant.Id })" class="btn btn-success btn-sm">
+                                <i class="fas fa-calendar-plus"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Remove from favorites functionality
+            document.querySelectorAll('.remove-favorite').forEach(button => {
+                button.addEventListener('click', function() {
+                    const restaurantId = this.getAttribute('data-restaurant-id');
+                    const card = this.closest('.col-md-6');
+
+                    if (confirm('Remove this restaurant from your favorites?')) {
+                        fetch('@Url.Action("ToggleFavorite", "Restaurant")', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                            },
+                            body: `restaurantId=${restaurantId}`
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                // Remove card with animation
+                                card.style.opacity = '0';
+                                card.style.transform = 'scale(0.8)';
+                                setTimeout(() => {
+                                    card.remove();
+
+                                    // Check if no favorites left
+                                    if (document.querySelectorAll('.restaurant-card').length === 0) {
+                                        location.reload(); // Reload to show empty state
+                                    }
+                                }, 300);
+
+                                showNotification('Removed from favorites', 'success');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            showNotification('Error removing from favorites', 'error');
+                        });
+                    }
+                });
+            });
+        });
+
+        function showNotification(message, type) {
+            // Create toast notification
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
+            toast.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+
+            document.body.appendChild(toast);
+
+            // Auto remove after 3 seconds
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+    </script>
+}
+
+@functions {
+    string GetPriceRange(decimal priceRange)
+    {
+        return priceRange switch
+        {
+            1 => "$",
+            2 => "$$",
+            3 => "$$$",
+            _ => "$$"
+        };
+    }
+
+    bool IsCurrentlyOpen(TimeSpan openingTime, TimeSpan closingTime)
+    {
+        var now = DateTime.Now.TimeOfDay;
+        return now >= openingTime && now <= closingTime;
+    }
+}

@@ -1,0 +1,111 @@
+﻿@model RestaurantFinder.Models.UserRegisterDto
+
+@{
+    ViewData["Title"] = "Register";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="text-center">Register</h2>
+            </div>
+            <div class="card-body">
+                <form id="registerAuthForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label for="FirstName" class="form-label">First Name</label>
+                                <input type="text" id="FirstName" name="FirstName" class="form-control" required />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label for="LastName" class="form-label">Last Name</label>
+                                <input type="text" id="LastName" name="LastName" class="form-control" required />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="UserName" class="form-label">Username</label>
+                        <input type="text" id="UserName" name="UserName" class="form-control" required />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="Email" class="form-label">Email</label>
+                        <input type="email" id="Email" name="Email" class="form-control" required />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="Password" class="form-label">Password</label>
+                        <input type="password" id="Password" name="Password" class="form-control" required />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="PhoneNumber" class="form-label">Phone Number</label>
+                        <input type="tel" id="PhoneNumber" name="PhoneNumber" class="form-control" />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="Role" class="form-label">Account Type</label>
+                        <select id="Role" name="Role" class="form-control">
+                            <option value="Customer">Customer</option>
+                            <option value="RestaurantOwner">Restaurant Owner</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <button type="submit" class="btn btn-primary w-100">Register</button>
+                    </div>
+
+                    <div class="text-center">
+                        <p>Already have an account? <a href="/Account/Login">Login here</a></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('registerAuthForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const formData = {
+                firstName: document.getElementById('FirstName').value,
+                lastName: document.getElementById('LastName').value,
+                userName: document.getElementById('UserName').value,
+                email: document.getElementById('Email').value,
+                password: document.getElementById('Password').value,
+                phoneNumber: document.getElementById('PhoneNumber').value,
+                role: document.getElementById('Role').value
+            };
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    // Store token
+                    localStorage.setItem('authToken', result.token);
+                    // Redirect to home
+                    window.location.href = '/';
+                } else {
+                    const error = await response.json();
+                    alert('Registration failed: ' + (error.message || 'Please check your input'));
+                }
+            } catch (error) {
+                alert('Registration error: ' + error.message);
+            }
+        });
+    </script>
+}

@@ -1,0 +1,225 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using RestaurantFinder.Models
+@inject UserManager<ApplicationUser> UserManager
+
+@{
+    ViewData["Title"] = "Dashboard";
+    var user = await UserManager.GetUserAsync(User);
+}
+
+<div class="container mt-4">
+    <!-- Welcome Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="card-title">
+                                <i class="fas fa-tachometer-alt me-2"></i>Welcome, @user.FirstName!
+                            </h1>
+                            <p class="card-text">Here's your personal dashboard</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="bg-white text-dark p-3 rounded">
+                                <small class="text-muted">Account Type</small>
+                                <h4 class="mb-0 text-primary">@user.Role</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">0</h4>
+                            <p class="card-text">Reservations</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-calendar fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">0</h4>
+                            <p class="card-text">Favorites</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-heart fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">0</h4>
+                            <p class="card-text">Reviews</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-star fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-danger">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">
+                                @if (user.Role == "RestaurantOwner")
+                                {
+                                    <text>0</text>
+                                }
+                                else
+                                {
+                                    <text>-</text>
+                                }
+                            </h4>
+                            <p class="card-text">My Restaurants</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-utensils fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- User Information -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5><i class="fas fa-user me-2"></i>Profile Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>Full Name:</strong></td>
+                            <td>@user.FullName</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Username:</strong></td>
+                            <td>@user.UserName</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Email:</strong></td>
+                            <td>@user.Email</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Phone:</strong></td>
+                            <td>@(user.PhoneNumber ?? "Not provided")</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Account Type:</strong></td>
+                            <td><span class="badge bg-primary">@user.Role</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Member Since:</strong></td>
+                            <td>@user.CreatedAt.ToString("MMMM dd, yyyy")</td>
+                        </tr>
+                    </table>
+                    <a href="/Profile" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-edit me-2"></i>Edit Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5><i class="fas fa-rocket me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/Restaurants" class="btn btn-primary mb-2">
+                            <i class="fas fa-search me-2"></i>Browse Restaurants
+                        </a>
+                        <a href="/Reservations" class="btn btn-outline-success mb-2">
+                            <i class="fas fa-calendar me-2"></i>My Reservations
+                        </a>
+                        <a href="/Favorites" class="btn btn-outline-info mb-2">
+                            <i class="fas fa-heart me-2"></i>My Favorites
+                        </a>
+                        
+                        @if (user.Role == "RestaurantOwner")
+                        {
+                            <a href="/Restaurants/Manage" class="btn btn-outline-warning mb-2">
+                                <i class="fas fa-utensils me-2"></i>Manage Restaurants
+                            </a>
+                        }
+                        
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-outline-danger">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity (Placeholder) -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5><i class="fas fa-history me-2"></i>Recent Activity</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted text-center">No recent activity to display</p>
+                    <div class="text-center">
+                        <a href="/Restaurants" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-utensils me-1"></i>Start Exploring Restaurants
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Authentication Status Indicator -->
+<div id="authStatus" style="position:fixed; top:10px; right:10px; background:green; color:white; padding:10px; z-index:9999; border-radius:5px; display:none;">
+    ✅ LOGGED IN
+</div>
+
+@section Scripts {
+    <script>
+        // Show authentication status
+        document.addEventListener('DOMContentLoaded', function() {
+            const authToken = localStorage.getItem('authToken');
+            if (authToken) {
+                document.getElementById('authStatus').style.display = 'block';
+                
+                // Hide after 5 seconds
+                setTimeout(() => {
+                    document.getElementById('authStatus').style.display = 'none';
+                }, 5000);
+            }
+        });
+    </script>
+}

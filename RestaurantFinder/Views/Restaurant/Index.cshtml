@@ -1,0 +1,144 @@
+﻿@model IEnumerable<RestaurantFinder.Models.Restaurant>
+
+@{
+    ViewData["Title"] = "Restaurant Finder";
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Search Restaurants</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="Search">
+                    <div class="mb-3">
+                        <label for="Name" class="form-label">Restaurant Name</label>
+                        <input type="text" class="form-control" id="Name" name="Name" placeholder="Enter restaurant name">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Cuisine" class="form-label">Cuisine Type</label>
+                        <select class="form-select" id="Cuisine" name="Cuisine">
+                            <option value="">All Cuisines</option>
+                            @foreach (var cuisine in ViewBag.Cuisines)
+                            {
+                                <option value="@cuisine">@cuisine</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="City" class="form-label">City</label>
+                        <select class="form-select" id="City" name="City">
+                            <option value="">All Cities</option>
+                            @foreach (var city in ViewBag.Cities)
+                            {
+                                <option value="@city">@city</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="MinRating" class="form-label">Minimum Rating</label>
+                        <select class="form-select" id="MinRating" name="MinRating">
+                            <option value="">Any Rating</option>
+                            <option value="4.5">4.5+ Stars</option>
+                            <option value="4.0">4.0+ Stars</option>
+                            <option value="3.5">3.5+ Stars</option>
+                            <option value="3.0">3.0+ Stars</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="MaxPrice" class="form-label">Max Price Range</label>
+                        <select class="form-select" id="MaxPrice" name="MaxPrice">
+                            <option value="">Any Price</option>
+                            <option value="1">$ (Budget)</option>
+                            <option value="2">$$ (Moderate)</option>
+                            <option value="3">$$$ (Expensive)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="IsOpenNow" name="IsOpenNow" value="true">
+                        <label class="form-check-label" for="IsOpenNow">Open Now</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Search Restaurants</button>
+                    <a href="@Url.Action("Index")" class="btn btn-outline-secondary w-100 mt-2">Clear Filters</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <h2>Restaurants</h2>
+
+        @if (!Model.Any())
+        {
+            <div class="alert alert-info">
+                No restaurants found matching your criteria. Please try different search terms.
+            </div>
+        }
+        else
+        {
+            <div class="row">
+                @foreach (var restaurant in Model)
+                {
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100 restaurant-card">
+                            <div class="card-body">
+                                <h5 class="card-title">@restaurant.Name</h5>
+                                <h6 class="card-subtitle mb-2 text-muted">@restaurant.Cuisine • @GetPriceRange(restaurant.PriceRange)</h6>
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        📍 @restaurant.Address, @restaurant.City<br />
+                                        📞 @restaurant.Phone<br />
+                                        ⭐ @restaurant.Rating/5.0
+                                    </small>
+                                </p>
+                                <p class="card-text">@restaurant.Description</p>
+                                <div class="restaurant-status">
+                                    @if (restaurant.IsOpen && IsCurrentlyOpen(restaurant.OpeningTime, restaurant.ClosingTime))
+                                    {
+                                        <span class="badge bg-success">Open Now</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Closed</span>
+                                    }
+                                    <small class="text-muted ms-2">
+                                        @restaurant.OpeningTime.ToString(@"hh\:mm") - @restaurant.ClosingTime.ToString(@"hh\:mm")
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <a href="@Url.Action("Details", new { id = restaurant.Id })" class="btn btn-outline-primary btn-sm">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@functions {
+    string GetPriceRange(decimal priceRange)
+    {
+        return priceRange switch
+        {
+            1 => "$",
+            2 => "$$",
+            3 => "$$$",
+            _ => "$$"
+        };
+    }
+
+    bool IsCurrentlyOpen(TimeSpan openingTime, TimeSpan closingTime)
+    {
+        var now = DateTime.Now.TimeOfDay;
+        return now >= openingTime && now <= closingTime;
+    }
+}

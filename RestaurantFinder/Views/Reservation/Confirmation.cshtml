@@ -1,0 +1,84 @@
+﻿@model RestaurantFinder.Models.Reservation
+@{
+    var restaurant = ViewBag.Restaurant as Restaurant;
+    ViewData["Title"] = "Reservation Confirmed";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white text-center">
+                <i class="fas fa-check-circle fa-3x mb-3"></i>
+                <h2 class="mb-0">Reservation Confirmed!</h2>
+            </div>
+            <div class="card-body text-center">
+                @if (restaurant != null && Model != null)
+                {
+                    <div class="confirmation-details mb-4">
+                        <h4 class="text-success">@restaurant.Name</h4>
+                        <p class="lead">Your table is reserved!</p>
+
+                        <div class="row justify-content-center">
+                            <div class="col-md-8">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Reservation Details</h5>
+                                        <div class="text-start">
+                                            <p><strong>Confirmation Code:</strong> <code class="fs-5">@Model.ReservationCode</code></p>
+                                            <p><strong>Name:</strong> @Model.CustomerName</p>
+                                            <p><strong>Date:</strong> @Model.ReservationDate.ToString("dddd, MMMM dd, yyyy")</p>
+                                            <p><strong>Time:</strong> @Model.ReservationTime.ToString(@"hh\:mm")</p>
+                                            <p><strong>Party Size:</strong> @Model.PartySize @(Model.PartySize == 1 ? "person" : "people")</p>
+                                            <p><strong>Restaurant:</strong> @restaurant.Name</p>
+                                            <p><strong>Phone:</strong> @restaurant.Phone</p>
+                                            <p><strong>Address:</strong> @restaurant.Address, @restaurant.City</p>
+                                            @if (!string.IsNullOrEmpty(Model.SpecialRequests))
+                                            {
+                                                <p><strong>Special Requests:</strong> @Model.SpecialRequests</p>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="important-info mb-4">
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle me-2"></i>Important Information</h6>
+                            <ul class="mb-0 text-start">
+                                <li>Please arrive within 15 minutes of your reservation time</li>
+                                <li>Bring your confirmation code with you</li>
+                                <li>Call the restaurant if you're running late</li>
+                                <li>Cancellations must be made at least 2 hours in advance</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <a href="@Url.Action("Details", "Restaurant", new { id = restaurant.Id })" class="btn btn-outline-primary me-2">
+                            <i class="fas fa-utensils me-2"></i>View Restaurant
+                        </a>
+                        <a href="@Url.Action("Index", "Restaurant")" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Find More Restaurants
+                        </a>
+                    </div>
+
+                    <div class="mt-4">
+                        <small class="text-muted">
+                            A confirmation email has been sent to @Model.Email
+                        </small>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-danger">
+                        <h4>Reservation Not Found</h4>
+                        <p>We couldn't find your reservation details. Please contact the restaurant directly.</p>
+                        <a href="@Url.Action("Index", "Restaurant")" class="btn btn-primary">Back to Restaurants</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
